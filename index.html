@@ -1,169 +1,572 @@
 <!DOCTYPE html>
-<html lang="ru">
+<html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Happy New Year, Amina</title>
-  <style>
-    * { margin: 0; padding: 0; box-sizing: border-box; }
-    html, body {
-      width: 100%;
-      height: 100%;
-      background: #000;
-      overflow: hidden;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-    }
-    canvas { display: block; }
-  </style>
-  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<title>Happy New Year, Amina</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html, body { width:100%; height:100%; overflow:hidden; background:#02030c; }
+  body { font-family: Georgia, 'Times New Roman', serif; color:#fff; touch-action:none; user-select:none; -webkit-user-select:none; }
+  canvas { position:fixed; inset:0; width:100%; height:100%; display:block; }
+
+  .layer { position:fixed; left:0; right:0; text-align:center; pointer-events:none; padding:0 20px;
+           transition:opacity 1s ease, transform 1s ease; }
+  .hidden { opacity:0; transform:translateY(12px); }
+
+  #intro { bottom:22%; }
+  #intro h2 { font-size:clamp(24px,7vw,36px); font-weight:400; font-style:italic; text-shadow:0 0 18px #ff7eb3; }
+  #intro p  { margin-top:14px; font-size:15px; opacity:.75; animation:breathe 2s ease-in-out infinite; }
+  @keyframes breathe { 50% { opacity:.25; } }
+
+  #title { top:calc(env(safe-area-inset-top, 0px) + 5vh); }
+  #title .a { font-size:clamp(20px,6vw,34px); text-shadow:0 0 16px #ff7eb3; }
+  #title .b { font-size:clamp(38px,12vw,68px); font-style:italic; line-height:1.15;
+              background:linear-gradient(100deg,#ffd166 20%,#fff6d5 40%,#ffd166 60%,#ff9ec4 85%);
+              background-size:250% 100%; -webkit-background-clip:text; background-clip:text; color:transparent;
+              filter:drop-shadow(0 0 12px rgba(255,209,102,.55)); animation:shine 5s linear infinite; padding:0 8px; }
+  @keyframes shine { from { background-position:100% 0; } to { background-position:-150% 0; } }
+
+  #bottom { bottom:calc(env(safe-area-inset-bottom, 0px) + 14px); }
+  #wish { min-height:4.2em; display:flex; align-items:center; justify-content:center;
+          font-size:clamp(17px,4.8vw,23px); line-height:1.4; font-style:italic; max-width:520px; margin:0 auto;
+          text-shadow:0 0 10px #000, 0 0 14px rgba(255,126,179,.6); transition:opacity .45s; }
+  #dots { margin:6px 0 8px; font-size:18px; letter-spacing:8px; color:#ffd166; min-height:22px; }
+  #clock { font-family:ui-monospace, monospace; font-size:13px; opacity:.65; }
+
+  #big { top:38%; font-size:clamp(110px,40vw,240px); font-weight:700; color:#ffe9a8;
+         text-shadow:0 0 40px #ffb703; }
+
+  #mute { position:fixed; right:12px; top:calc(env(safe-area-inset-top, 0px) + 10px); width:40px; height:40px;
+          border-radius:50%; border:1px solid rgba(255,255,255,.25); background:rgba(0,0,0,.35); color:#fff;
+          font-size:17px; z-index:5; display:none; }
+</style>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
 </head>
 <body>
-  <canvas id="c"></canvas>
-  <script>
-    if (window.Telegram && Telegram.WebApp) {
-      Telegram.WebApp.ready();
-      Telegram.WebApp.expand();
+<canvas id="c"></canvas>
+
+<div class="layer" id="intro">
+  <h2>Amina, this is for you</h2>
+  <p>tap the star · turn on sound</p>
+</div>
+<div class="layer hidden" id="title">
+  <div class="a">Happy New Year,</div>
+  <div class="b">Amina</div>
+</div>
+<div class="layer hidden" id="bottom">
+  <div id="wish"></div>
+  <div id="dots"></div>
+  <div id="clock"></div>
+</div>
+<div class="layer hidden" id="big"></div>
+<button id="mute" aria-label="Sound">🔊</button>
+
+<script>
+/* ========= МОЖНО МЕНЯТЬ ПОД СЕБЯ ========= */
+const SALUTE = ['HAPPY', 'NEW YEAR', '2027'];   // это напишет салют (по строкам)
+const WISHES = [
+  'May you get 100 points on your exams 💯',
+  'May you reach all your goals 🎯',
+  'May you get into your dream university 🎓',
+  'May you move to your favorite country and be happy there ✈️',
+  'I wish you all the best! ✨'
+];
+const FINAL = 'Happy New Year!';
+/* ========================================== */
+
+const TG = window.Telegram && Telegram.WebApp;
+if (TG) {
+  try {
+    TG.ready(); TG.expand();
+    TG.setHeaderColor && TG.setHeaderColor('#02030c');
+    TG.setBackgroundColor && TG.setBackgroundColor('#02030c');
+    TG.disableVerticalSwipes && TG.disableVerticalSwipes();
+  } catch (e) {}
+}
+const haptic = (kind = 'light') => { try { TG.HapticFeedback.impactOccurred(kind); } catch (e) {} };
+
+const $ = id => document.getElementById(id);
+const canvas = $('c'), ctx = canvas.getContext('2d');
+const TAU = Math.PI * 2;
+const rnd = (a, b) => a + Math.random() * (b - a);
+const clamp = v => Math.max(0, Math.min(1, v));
+const ease = v => 1 - Math.pow(1 - v, 3);
+
+/* ---------- размеры ---------- */
+let W, H, treeX, treeTop, treeH, treeR;
+function resize() {
+  const d = Math.min(2, window.devicePixelRatio || 1);
+  W = window.innerWidth; H = window.innerHeight;
+  canvas.width = W * d; canvas.height = H * d;
+  ctx.setTransform(d, 0, 0, d, 0, 0);
+  treeH = Math.min(H * 0.43, W * 1.15);
+  treeR = treeH * 0.37;
+  treeX = W / 2;
+  treeTop = H * 0.27 + Math.max(0, (H * 0.43 - treeH) / 2);
+}
+window.addEventListener('resize', resize);
+resize();
+
+/* ---------- свечение ---------- */
+const sprites = {};
+function glow(color, x, y, r, alpha = 1) {
+  let s = sprites[color];
+  if (!s) {
+    s = sprites[color] = document.createElement('canvas');
+    s.width = s.height = 64;
+    const g = s.getContext('2d');
+    const gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+    gr.addColorStop(0, '#fff');
+    gr.addColorStop(0.18, color);
+    gr.addColorStop(0.45, color + '55');
+    gr.addColorStop(1, color + '00');
+    g.fillStyle = gr; g.fillRect(0, 0, 64, 64);
+  }
+  ctx.globalAlpha = clamp(alpha);
+  ctx.drawImage(s, x - r, y - r, r * 2, r * 2);
+  ctx.globalAlpha = 1;
+}
+
+/* ---------- небо и снег ---------- */
+const stars = Array.from({ length: 130 }, () => ({ x: Math.random(), y: Math.random() * 0.85, r: rnd(0.4, 1.4), p: rnd(0, TAU) }));
+const flakes = Array.from({ length: 110 }, () => ({ x: Math.random(), y: Math.random(), z: rnd(0.3, 1), p: rnd(0, TAU) }));
+let meteor = null, nextMeteor = 3;
+
+function drawSky(t, dt) {
+  const bg = ctx.createLinearGradient(0, 0, 0, H);
+  bg.addColorStop(0, '#02030c'); bg.addColorStop(0.65, '#0a1030'); bg.addColorStop(1, '#1a1440');
+  ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+
+  // северное сияние
+  ctx.globalCompositeOperation = 'lighter';
+  const colors = ['40,220,170', '80,140,255', '190,90,220'];
+  for (let k = 0; k < 3; k++) {
+    for (let x = 0; x <= W; x += 14) {
+      const y = H * (0.16 + k * 0.07) + Math.sin(x * 0.008 + t * 0.35 + k * 2) * 38 + Math.sin(x * 0.021 - t * 0.5) * 16;
+      const len = H * 0.17;
+      const g = ctx.createLinearGradient(0, y - len, 0, y + 22);
+      const a = 0.035 + 0.03 * Math.sin(x * 0.016 + t * 0.8 + k);
+      g.addColorStop(0, `rgba(${colors[k]},0)`);
+      g.addColorStop(0.8, `rgba(${colors[k]},${a})`);
+      g.addColorStop(1, `rgba(${colors[k]},0)`);
+      ctx.fillStyle = g; ctx.fillRect(x, y - len, 14, len + 22);
     }
+  }
+  ctx.globalCompositeOperation = 'source-over';
 
-    const canvas = document.getElementById('c');
-    const ctx = canvas.getContext('2d');
-    const phrase = 'HappyNewYearAmina•';
-    let w, h, cx, cy, scale;
+  ctx.fillStyle = '#fff';
+  for (const s of stars) {
+    ctx.globalAlpha = 0.35 + 0.5 * Math.abs(Math.sin(t * 0.9 + s.p));
+    ctx.fillRect(s.x * W, s.y * H, s.r, s.r);
+  }
+  ctx.globalAlpha = 1;
 
-    function resize() {
-      w = canvas.width = window.innerWidth;
-      h = canvas.height = window.innerHeight;
-      cx = w / 2;
-      cy = h / 2;
-      scale = Math.min(w, h) / 480;
+  // падающая звезда
+  if (t > nextMeteor) { meteor = { x: rnd(0.1, 0.7) * W, y: rnd(0.05, 0.3) * H, a: 0 }; nextMeteor = t + rnd(5, 10); }
+  if (meteor) {
+    meteor.a += dt;
+    const x = meteor.x + meteor.a * 420, y = meteor.y + meteor.a * 190;
+    const g = ctx.createLinearGradient(x - 90, y - 41, x, y);
+    g.addColorStop(0, 'rgba(255,255,255,0)');
+    g.addColorStop(1, `rgba(255,255,255,${clamp(1 - meteor.a)})`);
+    ctx.strokeStyle = g; ctx.lineWidth = 1.6;
+    ctx.beginPath(); ctx.moveTo(x - 90, y - 41); ctx.lineTo(x, y); ctx.stroke();
+    if (meteor.a > 1) meteor = null;
+  }
+}
+
+function drawSnow(t, dt) {
+  ctx.fillStyle = '#fff';
+  for (const f of flakes) {
+    f.y += dt * 0.07 * f.z;
+    f.x += Math.sin(t + f.p) * 0.00035;
+    if (f.y > 1.02) { f.y = -0.02; f.x = Math.random(); }
+    ctx.globalAlpha = 0.15 + 0.5 * f.z;
+    ctx.beginPath(); ctx.arc(f.x * W, f.y * H, f.z * 2.2, 0, TAU); ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+}
+
+/* ---------- объёмная ёлка из букв ---------- */
+const PHRASE = 'HappyNewYearAmina•';
+const needles = Array.from({ length: 620 }, (_, i) => {
+  const h = Math.sqrt((i + 1) / 620);
+  return {
+    h, a: i * 2.39996,
+    tier: 0.68 + 0.32 * ((h * 6) % 1),
+    inner: i % 4 === 0 ? 0.62 : 1,
+    ch: PHRASE[i % PHRASE.length],
+    delay: rnd(0, 1.1), sx: rnd(-0.6, 0.6), sy: rnd(-0.6, 0.6)
+  };
+});
+const LIGHT_COLORS = ['#ffd166', '#ff595e', '#72efdd', '#c8b6ff'];
+const orbs = [0.93, 0.76, 0.60, 0.46, 0.33].map((h, i) => ({ h, a: i * 2.5 + 1, found: false, x: 0, y: 0, z: 0 }));
+let rot = 0, spin = 0.35;
+
+function place(h, a, radiusK) {
+  const r = h * treeR * radiusK;
+  const z = Math.sin(a + rot);
+  return { x: treeX + Math.cos(a + rot) * r, y: treeTop + h * treeH + z * r * 0.17, z };
+}
+
+function drawTree(t, age, fade) {
+  if (fade <= 0.01) return;
+  const born = clamp((age - 2) / 1.5);
+
+  // сияние под ёлкой
+  ctx.globalCompositeOperation = 'lighter';
+  glow('#2ec4a0', treeX, treeTop + treeH * 0.62, treeH * 0.6, 0.16 * born * fade);
+  glow('#ffd166', treeX, treeTop + treeH * 1.06, treeR * 1.3, 0.2 * born * fade);
+  ctx.globalCompositeOperation = 'source-over';
+
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.font = `bold ${Math.max(9, treeH * 0.032)}px monospace`;
+
+  const list = needles.map(n => {
+    const p = place(n.h, n.a, n.tier * n.inner);
+    const k = ease(clamp((age - n.delay) / 1.8));
+    const fromX = W / 2 + n.sx * W * 1.3, fromY = H * 0.45 + n.sy * H * 1.3;
+    const start = age < 0.5 ? clamp(age * 2) : 1;
+    return { n, x: fromX + (p.x - fromX) * k, y: fromY + (p.y - fromY) * k, z: p.z, start };
+  }).sort((a, b) => a.z - b.z);
+
+  for (const q of list) {
+    const d = (q.z + 1) / 2;
+    const wave = 0.5 + 0.5 * Math.sin(q.n.h * 14 - t * 2.6 + q.n.a * 0.2);
+    ctx.fillStyle = `rgb(${20 + 70 * d * wave | 0},${95 + 110 * d + 40 * wave | 0},${70 + 60 * wave | 0})`;
+    ctx.globalAlpha = (0.3 + 0.7 * d) * fade * q.start;
+    ctx.fillText(q.n.ch, q.x, q.y);
+  }
+  ctx.globalAlpha = 1;
+
+  ctx.globalCompositeOperation = 'lighter';
+  // гирлянда по спирали
+  for (let i = 0; i < 90; i++) {
+    const h = 0.08 + 0.92 * i / 90;
+    const p = place(h, i * 0.42, 1.02);
+    const blink = 0.55 + 0.45 * Math.sin(t * 4 + i * 1.7);
+    glow(LIGHT_COLORS[i % 4], p.x, p.y, 4 + 3 * blink + p.z, born * fade * blink * (0.35 + 0.65 * (p.z + 1) / 2));
+  }
+
+  // золотые шары с пожеланиями
+  for (const o of orbs) {
+    const p = place(o.h, o.a, 1.06);
+    o.x = p.x; o.y = p.y; o.z = p.z;
+    const depth = 0.6 + 0.4 * (p.z + 1) / 2;
+    if (o.found) {
+      glow('#ff7eb3', p.x, p.y, 15 * depth, born * fade * depth);
+    } else {
+      const pulse = 1 + 0.25 * Math.sin(t * 3.5 + o.a);
+      glow('#ffb703', p.x, p.y, 23 * pulse * depth, born * fade);
+      ctx.strokeStyle = `rgba(255,240,190,${0.5 * born * fade * depth})`;
+      ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.arc(p.x, p.y, 11 * pulse, 0, TAU); ctx.stroke();
     }
-    window.addEventListener('resize', resize);
-    resize();
+  }
+  ctx.globalCompositeOperation = 'source-over';
 
-    // Снежинки
-    const flakes = Array.from({ length: 65 }, () => ({
-      x: Math.random(),
-      y: Math.random(),
-      r: 0.8 + Math.random() * 1.8,
-      v: 0.001 + Math.random() * 0.0025,
-      d: Math.random() * Math.PI * 2
-    }));
+  // ствол
+  ctx.fillStyle = '#a9713f'; ctx.globalAlpha = born * fade;
+  for (let r = 1; r <= 3; r++)
+    for (let c = -1; c <= 1; c++) ctx.fillText('•', treeX + c * 9, treeTop + treeH + treeR * 0.17 + r * 8);
+  ctx.globalAlpha = 1;
+}
 
-    let t = 0;
+function drawStar(t, x, y, size, alpha) {
+  if (alpha <= 0.01) return;
+  ctx.globalCompositeOperation = 'lighter';
+  glow('#ffd166', x, y, size * (3 + 0.4 * Math.sin(t * 3)), alpha * 0.85);
+  ctx.save(); ctx.translate(x, y); ctx.rotate(t * 0.25);
+  ctx.strokeStyle = `rgba(255,230,150,${0.45 * alpha})`; ctx.lineWidth = 1;
+  for (let i = 0; i < 8; i++) {
+    ctx.rotate(TAU / 8);
+    ctx.beginPath(); ctx.moveTo(size, 0); ctx.lineTo(size * (i % 2 ? 2.1 : 2.9), 0); ctx.stroke();
+  }
+  ctx.restore();
+  ctx.globalCompositeOperation = 'source-over';
+  const s = size * (1 + 0.1 * Math.sin(t * 4));
+  ctx.fillStyle = '#ffe680'; ctx.globalAlpha = alpha;
+  ctx.beginPath();
+  for (let i = 0; i < 10; i++) {
+    const a = -Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? s * 0.44 : s;
+    ctx.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r);
+  }
+  ctx.fill(); ctx.globalAlpha = 1;
+}
 
-    function draw() {
-      ctx.fillStyle = '#000';
-      ctx.fillRect(0, 0, w, h);
+/* ---------- салют ---------- */
+let sparks = [], rockets = [], letters = [];
+function burst(x, y, color, n = 60, power = 190) {
+  color = color || LIGHT_COLORS[Math.random() * 4 | 0];
+  for (let i = 0; i < n; i++) {
+    const a = rnd(0, TAU), v = power * Math.sqrt(Math.random());
+    sparks.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: rnd(0.8, 1.7), age: 0, color });
+  }
+}
+function rocket(tx, ty) {
+  rockets.push({ x: tx + rnd(-40, 40), y: H + 10, sx: 0, tx, ty, t: 0 });
+  rockets[rockets.length - 1].sx = rockets[rockets.length - 1].x;
+}
 
-      // Снег на фоне
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.45)';
-      for (const f of flakes) {
-        f.y += f.v;
-        f.x += Math.sin(t + f.d) * 0.0004;
-        if (f.y > 1) { f.y = 0; f.x = Math.random(); }
-        ctx.beginPath();
-        ctx.arc(f.x * w, f.y * h, f.r, 0, Math.PI * 2);
-        ctx.fill();
-      }
+function writeWords(lines) {
+  const off = document.createElement('canvas');
+  const ow = off.width = Math.floor(Math.min(W * 0.92, 720));
+  const g = off.getContext('2d');
+  g.font = 'bold 100px Georgia, serif';
+  const widest = Math.max(...lines.map(l => g.measureText(l).width));
+  const size = Math.min(100 * ow * 0.96 / widest, H * 0.6 / (lines.length * 1.1));
+  const oh = off.height = Math.ceil(size * 1.1 * lines.length);
+  g.font = `bold ${size}px Georgia, serif`;
+  g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#fff';
+  lines.forEach((l, i) => g.fillText(l, ow / 2, size * 1.1 * (i + 0.5)));
+  const data = g.getImageData(0, 0, ow, oh).data;
+  const step = Math.max(4, Math.round(ow / 90));
+  const points = [];
+  for (let y = 0; y < oh; y += step)
+    for (let x = 0; x < ow; x += step)
+      if (data[(y * ow + x) * 4 + 3] > 128) points.push([(W - ow) / 2 + x, H * 0.46 - oh / 2 + y]);
+  letters = points.map((p, i) => {
+    const prev = letters[i];
+    return {
+      x: prev ? prev.x : W / 2 + rnd(-30, 30), y: prev ? prev.y : H * 0.46 + rnd(-30, 30),
+      vx: rnd(-260, 260), vy: rnd(-260, 260), tx: p[0], ty: p[1],
+      color: i % 7 === 0 ? '#ff7eb3' : '#ffd166', p: rnd(0, TAU)
+    };
+  });
+  burst(W / 2, H * 0.46, '#ffd166', 90, 300);
+  boom();
+}
 
-      // Ёлочка слева от текста (или чуть выше на узком экране)
-      const isWide = w > 520;
-      const treeX = isWide ? cx - 95 * scale : cx;
-      const treeTopY = isWide ? cy - 135 * scale : cy - 165 * scale;
-      const treeH = 240 * scale;
-      const textX = isWide ? cx + 85 * scale : cx;
-      const textY = isWide ? cy : cy + 125 * scale;
+function drawFire(t, dt) {
+  ctx.globalCompositeOperation = 'lighter';
+  rockets = rockets.filter(r => {
+    r.t += dt / 0.8;
+    const k = ease(clamp(r.t));
+    r.x = r.sx + (r.tx - r.sx) * k;
+    r.y = H + 10 + (r.ty - H - 10) * k;
+    glow('#ffd166', r.x, r.y, 7);
+    sparks.push({ x: r.x, y: r.y, vx: rnd(-12, 12), vy: rnd(10, 50), life: 0.4, age: 0, color: '#ffb703' });
+    if (r.t >= 1) { burst(r.tx, r.ty); boom(); return false; }
+    return true;
+  });
+  sparks = sparks.filter(s => {
+    s.age += dt; s.vx *= 0.975; s.vy = s.vy * 0.975 + 70 * dt;
+    s.x += s.vx * dt; s.y += s.vy * dt;
+    if (s.age >= s.life) return false;
+    glow(s.color, s.x, s.y, 5.5, 1 - s.age / s.life);
+    return true;
+  });
+  if (sparks.length > 900) sparks.splice(0, sparks.length - 900);
+  for (const p of letters) {
+    p.vx = (p.vx + (p.tx - p.x) * 22 * dt) * 0.9;
+    p.vy = (p.vy + (p.ty - p.y) * 22 * dt) * 0.9;
+    p.x += p.vx * dt; p.y += p.vy * dt;
+    glow(p.color, p.x, p.y, 4.6 + 1.4 * Math.sin(t * 6 + p.p), 0.95);
+  }
+  ctx.globalCompositeOperation = 'source-over';
+}
 
-      const bloom = Math.min(1, t * 0.45);
-      const cell = Math.max(8, 10 * scale);
-      ctx.font = `bold ${Math.max(8, Math.floor(9 * scale))}px monospace`;
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-
-      let idx = 0;
-      const rows = Math.floor(treeH / cell);
-
-      // Рисуем крону ёлочки из повторяющегося текста
-      for (let r = 0; r < rows; r++) {
-        const progress = r / rows;
-        if (progress > bloom) continue;
-
-        // Волнистые ярусы хвои
-        const tier = 0.78 + 0.22 * ((r % 5) / 4);
-        const halfWidth = progress * 105 * scale * tier;
-        const cols = Math.floor((halfWidth * 2) / (cell * 0.72));
-
-        for (let c = -cols / 2; c <= cols / 2; c++) {
-          const x = treeX + c * cell * 0.72;
-          const y = treeTopY + r * cell;
-
-          // Гирлянда (мерцающие огоньки)
-          const wave = Math.sin(r * 0.7 - c * 0.35 + t * 3.2);
-          const sparkle = Math.sin(r * 1.9 + c * 2.3 + t * 4.5);
-
-          if (sparkle > 0.92) {
-            const colors = ['#ffe066', '#ff595e', '#72efdd', '#ffffff'];
-            ctx.fillStyle = colors[(r + Math.abs(Math.floor(c))) % colors.length];
-          } else {
-            const g = Math.floor(140 + 95 * (0.5 + 0.5 * wave));
-            const red = Math.floor(20 + 40 * (0.5 + 0.5 * wave));
-            const b = Math.floor(35 + 45 * (0.5 + 0.5 * wave));
-            ctx.fillStyle = `rgb(${red},${g},${b})`;
-          }
-
-          ctx.fillText(phrase[idx % phrase.length], x, y);
-          idx++;
-        }
-      }
-
-      // Ствол
-      if (bloom > 0.92) {
-        ctx.fillStyle = '#8d5524';
-        for (let r = 0; r < 2; r++) {
-          for (let c = -1; c <= 1; c++) {
-            ctx.fillText('•', treeX + c * cell * 0.72, treeTopY + rows * cell + r * cell);
-          }
-        }
-      }
-
-      // Звезда на макушке
-      const starPulse = 1 + 0.15 * Math.sin(t * 4);
-      ctx.save();
-      ctx.translate(treeX, treeTopY - 8 * scale);
-      ctx.scale(starPulse, starPulse);
-      ctx.font = `bold ${Math.floor(24 * scale)}px sans-serif`;
-      ctx.fillStyle = '#ffe066';
-      ctx.shadowColor = '#ffd166';
-      ctx.shadowBlur = 18;
-      ctx.fillText('★', 0, 0);
-      ctx.restore();
-
-      // Надпись "Happy New Year, Amina" рядом с ёлочкой
-      ctx.save();
-      ctx.globalAlpha = Math.min(1, Math.max(0, (t - 0.5) * 0.8));
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-
-      ctx.font = `bold ${Math.floor(26 * scale)}px Georgia, serif`;
-      ctx.fillStyle = '#ffffff';
-      ctx.shadowColor = '#ff7eb3';
-      ctx.shadowBlur = 16;
-      ctx.fillText('Happy New Year,', textX, textY - 18 * scale);
-
-      ctx.font = `bold ${Math.floor(34 * scale)}px Georgia, serif`;
-      ctx.fillStyle = '#ffe066';
-      ctx.shadowColor = '#ffd166';
-      ctx.shadowBlur = 20;
-      ctx.fillText('Amina ✨', textX, textY + 22 * scale);
-      ctx.restore();
-
-      t += 0.03;
-      requestAnimationFrame(draw);
+/* ---------- звук: музыкальная шкатулка ---------- */
+let audio, master, muted = false, noteIndex = 0, noteTime = 0;
+// «В лесу родилась ёлочка»: [частота, длительность в восьмых]
+const G4 = 392, A4 = 440, C5 = 523.25, D5 = 587.33, E5 = 659.25, F5 = 698.46, G5 = 783.99;
+const SONG = [
+  [G4,1],[E5,1],[E5,1],[D5,1],[E5,1],[C5,1],[G4,1],[G4,2],
+  [G4,1],[E5,1],[E5,1],[F5,1],[D5,1],[G5,4],
+  [G5,1],[A4,1],[A4,1],[F5,1],[F5,1],[E5,1],[D5,1],[C5,2],
+  [G4,1],[E5,1],[E5,1],[D5,1],[E5,1],[C5,5],[0,4]
+];
+function tone(freq, when, dur, vol) {
+  if (!audio) return;
+  const o = audio.createOscillator(), g = audio.createGain();
+  o.type = 'sine'; o.frequency.value = freq;
+  g.gain.setValueAtTime(0.0001, when);
+  g.gain.exponentialRampToValueAtTime(vol, when + 0.01);
+  g.gain.exponentialRampToValueAtTime(0.0001, when + dur);
+  o.connect(g); g.connect(master); o.start(when); o.stop(when + dur + 0.05);
+}
+function bell(freq, vol = 0.12, delay = 0, dur = 1.4) {
+  if (!audio) return;
+  const w = audio.currentTime + delay;
+  tone(freq, w, dur, vol); tone(freq * 2, w, dur * 0.5, vol * 0.35); tone(freq * 3.01, w, dur * 0.25, vol * 0.15);
+}
+function boom() {
+  if (!audio) return;
+  const n = audio.sampleRate * 0.6 | 0;
+  const buf = audio.createBuffer(1, n, audio.sampleRate), d = buf.getChannelData(0);
+  for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 3);
+  const src = audio.createBufferSource(), f = audio.createBiquadFilter(), g = audio.createGain();
+  src.buffer = buf; f.type = 'lowpass'; f.frequency.value = 900; g.gain.value = 0.18;
+  src.connect(f); f.connect(g); g.connect(master); src.start();
+}
+function startAudio() {
+  const AC = window.AudioContext || window.webkitAudioContext;
+  if (!AC) return;
+  audio = new AC(); master = audio.createGain(); master.connect(audio.destination);
+  audio.resume();
+  noteTime = audio.currentTime + 1.6;
+  setInterval(() => {
+    if (audio.state !== 'running') return;
+    if (noteTime < audio.currentTime) noteTime = audio.currentTime + 0.1;
+    while (noteTime < audio.currentTime + 0.5) {
+      const [f, len] = SONG[noteIndex];
+      if (f) bell(f, 0.09, noteTime - audio.currentTime, 1.2);
+      noteTime += len * 0.29;
+      noteIndex = (noteIndex + 1) % SONG.length;
     }
+  }, 120);
+  $('mute').style.display = 'block';
+}
+$('mute').addEventListener('click', () => {
+  muted = !muted;
+  master.gain.value = muted ? 0 : 1;
+  $('mute').textContent = muted ? '🔇' : '🔊';
+});
+document.addEventListener('visibilitychange', () => {
+  if (audio) document.hidden ? audio.suspend() : audio.resume();
+});
 
-    draw();
-  </script>
+/* ---------- сценарий ---------- */
+let stage = 'intro', startedAt = 0, now = 0, found = 0, treeFade = 1;
+let timers = [];
+const later = (sec, fn) => timers.push({ at: now + sec, fn });
+
+function say(html) {
+  const el = $('wish');
+  el.style.opacity = 0;
+  setTimeout(() => { el.innerHTML = html; el.style.opacity = 1; }, 350);
+}
+const dots = () => $('dots').textContent = orbs.map((_, i) => i < found ? '★' : '☆').join('');
+
+function begin() {
+  stage = 'tree'; startedAt = now;
+  startAudio(); haptic('heavy');
+  burst(W / 2, H * 0.45, '#ffd166', 130, 340);
+  [523, 659, 784, 1046].forEach((f, i) => bell(f, 0.1, i * 0.12));
+  $('intro').classList.add('hidden');
+  later(2.6, () => { $('title').classList.remove('hidden'); $('bottom').classList.remove('hidden'); dots(); });
+  later(3.0, () => { if (!found) say('Find 5 golden lights on the tree.<br>Tap them all'); });
+}
+
+function openOrb(o) {
+  o.found = true;
+  burst(o.x, o.y, '#ffd166', 45, 150);
+  burst(o.x, o.y, '#ff7eb3', 25, 90);
+  [784, 988, 1175].forEach((f, i) => bell(f, 0.1, i * 0.09));
+  haptic('medium');
+  say(WISHES[found] || '');
+  found++; dots();
+  if (found === orbs.length) { stage = 'waiting'; later(4.5, finale); }
+}
+
+function finale() {
+  if (stage === 'finale') return;
+  stage = 'finale';
+  $('title').classList.add('hidden'); $('bottom').classList.add('hidden');
+  for (let i = 0; i < 6; i++) later(i * 0.28, () => rocket(rnd(0.15, 0.85) * W, rnd(0.15, 0.45) * H));
+  later(2.2, () => writeWords(SALUTE));
+  later(9, () => {
+    burst(W / 2, H * 0.46, '#ffd166', 160, 320); boom();
+    letters = []; stage = 'end';
+    $('title').classList.remove('hidden'); $('bottom').classList.remove('hidden');
+    $('dots').textContent = '';
+    say(FINAL);
+    for (let i = 0; i < 5; i++) later(1 + i * 0.6, () => rocket(rnd(0.1, 0.9) * W, rnd(0.12, 0.4) * H));
+  });
+}
+
+/* ---------- полночь ---------- */
+// добавь #midnight в конец ссылки, чтобы проверить встречу Нового года за 12 секунд
+const MIDNIGHT = location.hash === '#midnight' ? Date.now() + 12000 : new Date(2027, 0, 1, 0, 0, 0).getTime();
+let celebrated = Date.now() >= MIDNIGHT, lastSec = -1;
+
+function tickClock() {
+  const left = Math.ceil((MIDNIGHT - Date.now()) / 1000);
+  if (left === lastSec) return;
+  lastSec = left;
+  const clock = $('clock'), big = $('big');
+  if (left > 0) {
+    const d = left / 86400 | 0, p = n => String(n).padStart(2, '0');
+    clock.textContent = `until 2027: ${d ? d + 'd ' : ''}${p(left / 3600 % 24 | 0)}:${p(left / 60 % 60 | 0)}:${p(left % 60)}`;
+    if (left <= 10) {
+      big.textContent = left; big.classList.remove('hidden');
+      bell(880, 0.15, 0, 0.6); haptic('light');
+    }
+  } else {
+    clock.textContent = '2027 is here ✨';
+    big.classList.add('hidden');
+    if (!celebrated) {
+      celebrated = true;
+      if (stage === 'intro') { begin(); }
+      timers = [];
+      $('intro').classList.add('hidden');
+      for (let i = 0; i < 12; i++) bell(261.63, 0.22, i * 0.55, 2);
+      haptic('heavy');
+      stage = 'tree'; finale();
+    }
+  }
+}
+
+/* ---------- касания ---------- */
+let down = null;
+canvas.addEventListener('pointerdown', e => {
+  down = { x: e.clientX, y: e.clientY, lastX: e.clientX, moved: false };
+});
+canvas.addEventListener('pointermove', e => {
+  if (!down) return;
+  if (Math.hypot(e.clientX - down.x, e.clientY - down.y) > 12) down.moved = true;
+  if (down.moved) { const dx = e.clientX - down.lastX; rot -= dx * 0.01; spin = -dx * 0.25; }
+  down.lastX = e.clientX;
+});
+window.addEventListener('pointercancel', () => down = null);
+canvas.addEventListener('pointerup', e => {
+  if (audio && audio.state !== 'running') audio.resume();
+  if (!down) return;
+  const tap = !down.moved; down = null;
+  if (!tap) return;
+  const x = e.clientX, y = e.clientY;
+  if (stage === 'intro') return begin();
+  if (stage === 'tree' && now - startedAt > 2.5) {
+    let best = null, bestD = 42;
+    for (const o of orbs) {
+      const d = Math.hypot(o.x - x, o.y - y);
+      if (!o.found && d < bestD) { best = o; bestD = d; }
+    }
+    if (best) return openOrb(best);
+  }
+  burst(x, y, null, 40, 160);
+  bell([1046, 1175, 1318, 1568][Math.random() * 4 | 0], 0.06);
+  haptic();
+});
+
+/* ---------- главный цикл ---------- */
+let last = performance.now();
+function frame(ms) {
+  const dt = Math.min(0.05, Math.max(0, (ms - last) / 1000));
+  last = ms; now += dt;
+
+  timers.filter(x => x.at <= now).forEach(x => { timers.splice(timers.indexOf(x), 1); x.fn(); });
+  tickClock();
+
+  spin += (0.35 - spin) * dt * 1.5;
+  rot += spin * dt;
+  treeFade += ((stage === 'finale' ? 0 : 1) - treeFade) * Math.min(1, dt * 3);
+
+  drawSky(now, dt);
+  if (stage === 'intro') {
+    drawStar(now, W / 2, H * 0.45, 20, 1);
+  } else {
+    const age = now - startedAt;
+    drawTree(now, age, treeFade);
+    const k = ease(clamp(age / 2.2));
+    drawStar(now, treeX, H * 0.45 + (treeTop - 8 - H * 0.45) * k, 20 - 7 * k, treeFade);
+  }
+  drawFire(now, dt);
+  drawSnow(now, dt);
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
 </body>
 </html>
