@@ -5,9 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
 <title>Happy New Year, Amina</title>
 <style>
+  @import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500;1,600&display=swap');
   * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
   html, body { width:100%; height:100%; overflow:hidden; background:#02030c; }
-  body { font-family: Georgia, 'Times New Roman', serif; color:#fff; touch-action:none; user-select:none; -webkit-user-select:none; }
+  body { font-family: 'Cormorant Garamond', 'Palatino Linotype', 'Book Antiqua', serif; color:#fff; touch-action:none; user-select:none; -webkit-user-select:none; }
   canvas { position:fixed; inset:0; width:100%; height:100%; display:block; }
 
   .layer { position:fixed; left:0; right:0; text-align:center; pointer-events:none; padding:0 20px;
@@ -15,22 +16,22 @@
   .hidden { opacity:0; transform:translateY(12px); }
 
   #intro { bottom:22%; }
-  #intro h2 { font-size:clamp(24px,7vw,36px); font-weight:400; font-style:italic; text-shadow:0 0 18px #ff7eb3; }
+  #intro h2 { font-size:clamp(24px,7vw,36px); font-weight:400; font-style:italic; text-shadow:0 0 18px #4d8dff; }
   #intro p  { margin-top:14px; font-size:15px; opacity:.75; animation:breathe 2s ease-in-out infinite; }
   @keyframes breathe { 50% { opacity:.25; } }
 
   #title { top:calc(env(safe-area-inset-top, 0px) + 5vh); }
-  #title .a { font-size:clamp(20px,6vw,34px); text-shadow:0 0 16px #ff7eb3; }
-  #title .b { font-size:clamp(38px,12vw,68px); font-style:italic; line-height:1.15;
-              background:linear-gradient(100deg,#ffd166 20%,#fff6d5 40%,#ffd166 60%,#ff9ec4 85%);
+  #title .a { font-size:clamp(20px,6vw,34px); text-shadow:0 0 16px #4d8dff; }
+  #title .b { font-family:'Cormorant Garamond', Georgia, serif; font-size:clamp(42px,13vw,74px); font-weight:600; font-style:italic; line-height:1.08;
+              background:linear-gradient(100deg,#ff5a68 15%,#fff 40%,#6ea8ff 65%,#ff5a68 90%);
               background-size:250% 100%; -webkit-background-clip:text; background-clip:text; color:transparent;
-              filter:drop-shadow(0 0 12px rgba(255,209,102,.55)); animation:shine 5s linear infinite; padding:0 8px; }
+              filter:drop-shadow(0 0 12px rgba(110,168,255,.6)); animation:shine 5s linear infinite; padding:0 8px; }
   @keyframes shine { from { background-position:100% 0; } to { background-position:-150% 0; } }
 
   #bottom { bottom:calc(env(safe-area-inset-bottom, 0px) + 14px); }
-  #wish { min-height:4.2em; display:flex; align-items:center; justify-content:center;
+  #wish { font-family:'Cormorant Garamond', Georgia, serif; font-weight:500; font-size:clamp(24px,6.6vw,32px); min-height:4.2em; display:flex; align-items:center; justify-content:center;
           font-size:clamp(17px,4.8vw,23px); line-height:1.4; font-style:italic; max-width:520px; margin:0 auto;
-          text-shadow:0 0 10px #000, 0 0 14px rgba(255,126,179,.6); transition:opacity .45s; }
+          text-shadow:0 0 10px #000, 0 0 14px rgba(77,141,255,.6); transition:opacity .4s ease, transform .4s ease; }
   #dots { margin:6px 0 8px; font-size:18px; letter-spacing:8px; color:#ffd166; min-height:22px; }
   #clock { font-family:ui-monospace, monospace; font-size:13px; opacity:.65; }
 
@@ -40,6 +41,15 @@
   #mute { position:fixed; right:12px; top:calc(env(safe-area-inset-top, 0px) + 10px); width:40px; height:40px;
           border-radius:50%; border:1px solid rgba(255,255,255,.25); background:rgba(0,0,0,.35); color:#fff;
           font-size:17px; z-index:5; display:none; }
+  #title:not(.hidden) .b { animation:shine 2.5s linear infinite, slam .9s cubic-bezier(.2,1.6,.4,1) both; }
+  @keyframes slam { from { scale:4; opacity:0; rotate:-12deg; } }
+  #wish.out { opacity:0; transform:translateY(-10px); }
+  #wish.in  { opacity:0; transform:translateY(10px); transition:none; }
+  @media (prefers-reduced-motion:reduce) { #title .b { animation:none !important; } #wish { transform:none !important; } }
+  .w { display:inline-block; white-space:nowrap; }
+  .ch { display:inline-block; animation:rise .8s cubic-bezier(.2,.7,.3,1) both; }
+  @keyframes rise { from { opacity:0; transform:translateY(18px); filter:blur(6px); color:#ffd166; } }
+  @media (prefers-reduced-motion:reduce) { .ch { animation:none; } }
 </style>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 </head>
@@ -48,7 +58,7 @@
 
 <div class="layer" id="intro">
   <h2>Amina, this is for you</h2>
-  <p>tap the star · turn on sound</p>
+  <p>a little New Year magic, made just for you · tap the star</p>
 </div>
 <div class="layer hidden" id="title">
   <div class="a">Happy New Year,</div>
@@ -64,7 +74,7 @@
 
 <script>
 /* ========= МОЖНО МЕНЯТЬ ПОД СЕБЯ ========= */
-const SALUTE = ['HAPPY', 'NEW YEAR', '2027'];   // это напишет салют (по строкам)
+const SALUTE = ['A NEW', 'CHAPTER', 'BEGINS'];   // финальная надпись салюта
 const WISHES = [
   'May you get 100 points on your exams 💯',
   'May you reach all your goals 🎯',
@@ -72,7 +82,7 @@ const WISHES = [
   'May you move to your favorite country and be happy there ✈️',
   'I wish you all the best! ✨'
 ];
-const FINAL = 'Happy New Year!';
+const FINAL = 'Amina, may every dream you carry find its way to you. Keep shining — your best chapters are still ahead. ✨';
 /* ========================================== */
 
 const TG = window.Telegram && Telegram.WebApp;
@@ -138,23 +148,6 @@ function drawSky(t, dt) {
   bg.addColorStop(0, '#02030c'); bg.addColorStop(0.65, '#0a1030'); bg.addColorStop(1, '#1a1440');
   ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
 
-  // северное сияние
-  ctx.globalCompositeOperation = 'lighter';
-  const colors = ['40,220,170', '80,140,255', '190,90,220'];
-  for (let k = 0; k < 3; k++) {
-    for (let x = 0; x <= W; x += 14) {
-      const y = H * (0.16 + k * 0.07) + Math.sin(x * 0.008 + t * 0.35 + k * 2) * 38 + Math.sin(x * 0.021 - t * 0.5) * 16;
-      const len = H * 0.17;
-      const g = ctx.createLinearGradient(0, y - len, 0, y + 22);
-      const a = 0.035 + 0.03 * Math.sin(x * 0.016 + t * 0.8 + k);
-      g.addColorStop(0, `rgba(${colors[k]},0)`);
-      g.addColorStop(0.8, `rgba(${colors[k]},${a})`);
-      g.addColorStop(1, `rgba(${colors[k]},0)`);
-      ctx.fillStyle = g; ctx.fillRect(x, y - len, 14, len + 22);
-    }
-  }
-  ctx.globalCompositeOperation = 'source-over';
-
   ctx.fillStyle = '#fff';
   for (const s of stars) {
     ctx.globalAlpha = 0.35 + 0.5 * Math.abs(Math.sin(t * 0.9 + s.p));
@@ -188,6 +181,26 @@ function drawSnow(t, dt) {
   ctx.globalAlpha = 1;
 }
 
+/* ---------- Нью-Йорк ---------- */
+let city;
+function buildCity() {
+  const c = document.createElement('canvas'), g = c.getContext('2d');
+  c.width = W * 2; c.height = H * 2; g.scale(2, 2);
+  const box = (x, y, w, h, color) => { g.fillStyle = color; g.fillRect(x, y, w, h); };
+  const tower = (x, w, h) => {
+    box(x, H - h, w, h, '#0b1026');
+    for (let y = H - h + 6; y < H - 4; y += 9)
+      for (let i = x + 4; i < x + w - 4; i += 8)
+        if (Math.random() < 0.3) box(i, y, 3, 4, 'rgba(255,209,102,.45)');
+  };
+  for (let x = 0; x < W; x += rnd(26, 48)) tower(x, rnd(28, 46), H * rnd(0.1, 0.25));
+  city = { c, w: W, h: H };
+}
+function drawCity(t) {
+  if (!city || city.w !== W || city.h !== H) buildCity();
+  ctx.drawImage(city.c, 0, 0, W, H);
+}
+
 /* ---------- объёмная ёлка из букв ---------- */
 const PHRASE = 'HappyNewYearAmina•';
 const needles = Array.from({ length: 620 }, (_, i) => {
@@ -200,7 +213,7 @@ const needles = Array.from({ length: 620 }, (_, i) => {
     delay: rnd(0, 1.1), sx: rnd(-0.6, 0.6), sy: rnd(-0.6, 0.6)
   };
 });
-const LIGHT_COLORS = ['#ffd166', '#ff595e', '#72efdd', '#c8b6ff'];
+const LIGHT_COLORS = ['#ffd166', '#ff3b4e', '#ffffff', '#4d8dff'];
 const orbs = [0.93, 0.76, 0.60, 0.46, 0.33].map((h, i) => ({ h, a: i * 2.5 + 1, found: false, x: 0, y: 0, z: 0 }));
 let rot = 0, spin = 0.35;
 
@@ -255,7 +268,7 @@ function drawTree(t, age, fade) {
     o.x = p.x; o.y = p.y; o.z = p.z;
     const depth = 0.6 + 0.4 * (p.z + 1) / 2;
     if (o.found) {
-      glow('#ff7eb3', p.x, p.y, 15 * depth, born * fade * depth);
+      glow('#4d8dff', p.x, p.y, 15 * depth, born * fade * depth);
     } else {
       const pulse = 1 + 0.25 * Math.sin(t * 3.5 + o.a);
       glow('#ffb703', p.x, p.y, 23 * pulse * depth, born * fade);
@@ -297,17 +310,16 @@ function drawStar(t, x, y, size, alpha) {
 
 /* ---------- салют ---------- */
 let sparks = [], rockets = [], letters = [];
-function burst(x, y, color, n = 60, power = 190) {
-  color = color || LIGHT_COLORS[Math.random() * 4 | 0];
-  for (let i = 0; i < n; i++) {
-    const a = rnd(0, TAU), v = power * Math.sqrt(Math.random());
-    sparks.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: rnd(0.8, 1.7), age: 0, color });
-  }
-}
-function rocket(tx, ty) {
-  rockets.push({ x: tx + rnd(-40, 40), y: H + 10, sx: 0, tx, ty, t: 0 });
-  rockets[rockets.length - 1].sx = rockets[rockets.length - 1].x;
-}
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+let shake = 0, flash = 0, rings = [], warpAt = -9, finaleAt = -99;
+const warp = Array.from({ length: 90 }, () => ({ a: rnd(0, TAU), d: Math.random(), s: rnd(0.6, 1.4) }));
+const starXY = a => {
+  const u = a / TAU * 10, i = Math.floor(u), f = u - i;
+  const pt = j => { const r = j % 2 ? 0.45 : 1, b = -Math.PI / 2 + j * Math.PI / 5; return [Math.cos(b) * r, Math.sin(b) * r]; };
+  const p = pt(i), q = pt(i + 1);
+  return [p[0] + (q[0] - p[0]) * f, p[1] + (q[1] - p[1]) * f];
+};
+
 
 function writeWords(lines) {
   const off = document.createElement('canvas');
@@ -326,30 +338,25 @@ function writeWords(lines) {
   for (let y = 0; y < oh; y += step)
     for (let x = 0; x < ow; x += step)
       if (data[(y * ow + x) * 4 + 3] > 128) points.push([(W - ow) / 2 + x, H * 0.46 - oh / 2 + y]);
+  morph(points);
+}
+function morph(points) {
+  const ys = points.map(p => p[1]), top = Math.min(...ys), tall = Math.max(...ys) - top || 1;
   letters = points.map((p, i) => {
     const prev = letters[i];
     return {
       x: prev ? prev.x : W / 2 + rnd(-30, 30), y: prev ? prev.y : H * 0.46 + rnd(-30, 30),
       vx: rnd(-260, 260), vy: rnd(-260, 260), tx: p[0], ty: p[1],
-      color: i % 7 === 0 ? '#ff7eb3' : '#ffd166', p: rnd(0, TAU)
+      color: ['#ff3b4e', '#ffffff', '#4d8dff'][Math.min(2, (p[1] - top) / tall * 3 | 0)], p: rnd(0, TAU)
     };
   });
-  burst(W / 2, H * 0.46, '#ffd166', 90, 300);
-  boom();
+
+
+
 }
 
 function drawFire(t, dt) {
   ctx.globalCompositeOperation = 'lighter';
-  rockets = rockets.filter(r => {
-    r.t += dt / 0.8;
-    const k = ease(clamp(r.t));
-    r.x = r.sx + (r.tx - r.sx) * k;
-    r.y = H + 10 + (r.ty - H - 10) * k;
-    glow('#ffd166', r.x, r.y, 7);
-    sparks.push({ x: r.x, y: r.y, vx: rnd(-12, 12), vy: rnd(10, 50), life: 0.4, age: 0, color: '#ffb703' });
-    if (r.t >= 1) { burst(r.tx, r.ty); boom(); return false; }
-    return true;
-  });
   sparks = sparks.filter(s => {
     s.age += dt; s.vx *= 0.975; s.vy = s.vy * 0.975 + 70 * dt;
     s.x += s.vx * dt; s.y += s.vy * dt;
@@ -367,15 +374,65 @@ function drawFire(t, dt) {
   ctx.globalCompositeOperation = 'source-over';
 }
 
+/* ---------- безумие: гиперпрыжок, волны, сердца ---------- */
+function drawWild(t, dt) {
+  ctx.globalCompositeOperation = 'lighter';
+  ctx.globalCompositeOperation = 'source-over';
+  drawMotes(dt);
+  ctx.globalAlpha = 1;
+}
+
+/* ---------- светлячки и небесные фонарики ---------- */
+let motes = [], lanterns = [], lanternSpot = 0;
+function release(o) {
+  const box = $('wish').getBoundingClientRect();
+  for (let i = 0; i < 36; i++)
+    motes.push({ x: o.x, y: o.y, cx: rnd(0, W), cy: rnd(o.y - 80, o.y + 160),
+      tx: W / 2 + rnd(-0.38, 0.38) * W, ty: box.top + box.height / 2 + rnd(-24, 24), age: -i * 0.012 });
+  const spot = [0.14, 0.82, 0.3, 0.68, 0.9][lanternSpot++ % 5];
+  lanterns.push({ x: o.x, y: o.y, tx: W * spot, ty: H * rnd(0.23, 0.33), size: 17, p: rnd(0, TAU), v: 0 });
+}
+function drawMotes(dt) {
+  ctx.globalCompositeOperation = 'lighter';
+  motes = motes.filter(m => {
+    m.age += dt / 0.9;
+    if (m.age < 0) return true;
+    const k = clamp(m.age), j = 1 - k;
+    glow('#ffd166', j * j * m.x + 2 * j * k * m.cx + k * k * m.tx, j * j * m.y + 2 * j * k * m.cy + k * k * m.ty, 7, 1 - k * k * k);
+    return m.age < 1;
+  });
+  ctx.globalCompositeOperation = 'source-over';
+}
+function drawLanterns(t, dt) {
+  const festival = stage === 'finale' || stage === 'end';
+  if (festival && lanterns.length < 45 && Math.random() < dt * 5)
+    lanterns.push({ x: rnd(0, W), y: H + 30, size: rnd(6, 20), v: rnd(25, 60), p: rnd(0, TAU) });
+  lanterns = lanterns.filter(l => {
+    if (festival && !l.v) l.v = 14;           // фонарики с пожеланиями тоже улетают
+    if (l.v) l.y -= l.v * dt;
+    else { l.x += (l.tx - l.x) * dt * 0.8; l.y += (l.ty - l.y) * dt * 0.8; }
+    const x = l.x + Math.sin(t * 0.9 + l.p) * l.size * 0.5, y = l.y + Math.sin(t * 1.4 + l.p) * 3, r = l.size;
+    const dim = stage === 'finale' ? 0.45 : 0.95;
+    ctx.globalCompositeOperation = 'lighter';
+    glow('#ff9f1c', x, y, r * 2.6, dim * (0.4 + 0.08 * Math.sin(t * 7 + l.p)));
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.globalAlpha = dim; ctx.fillStyle = '#ffb347';
+    ctx.beginPath(); ctx.moveTo(x - r * 0.45, y + r * 0.7);
+    ctx.bezierCurveTo(x - r, y - r, x + r, y - r, x + r * 0.45, y + r * 0.7); ctx.fill();
+    ctx.fillStyle = '#fff1b8'; ctx.fillRect(x - r * 0.3, y + r * 0.45, r * 0.6, r * 0.25);
+    ctx.globalAlpha = 1;
+    return l.y > -40;
+  });
+}
+
 /* ---------- звук: музыкальная шкатулка ---------- */
 let audio, master, muted = false, noteIndex = 0, noteTime = 0;
-// «В лесу родилась ёлочка»: [частота, длительность в восьмых]
-const G4 = 392, A4 = 440, C5 = 523.25, D5 = 587.33, E5 = 659.25, F5 = 698.46, G5 = 783.99;
+// Auld Lang Syne: её поют в Америке в новогоднюю ночь
+const G4 = 392, A4 = 440, C5 = 523.25, D5 = 587.33, E5 = 659.25, G5 = 783.99, A5 = 880;
 const SONG = [
-  [G4,1],[E5,1],[E5,1],[D5,1],[E5,1],[C5,1],[G4,1],[G4,2],
-  [G4,1],[E5,1],[E5,1],[F5,1],[D5,1],[G5,4],
-  [G5,1],[A4,1],[A4,1],[F5,1],[F5,1],[E5,1],[D5,1],[C5,2],
-  [G4,1],[E5,1],[E5,1],[D5,1],[E5,1],[C5,5],[0,4]
+  [G4,2],[C5,3],[C5,1],[C5,2],[E5,2],[D5,3],[C5,1],[D5,2],[E5,2],
+  [C5,3],[C5,1],[E5,2],[G5,2],[A5,6],[A5,2],[G5,3],[E5,1],[E5,2],[C5,2],
+  [D5,3],[C5,1],[D5,2],[E5,2],[C5,3],[A4,1],[A4,2],[G4,2],[C5,6],[0,4]
 ];
 function tone(freq, when, dur, vol) {
   if (!audio) return;
@@ -390,15 +447,6 @@ function bell(freq, vol = 0.12, delay = 0, dur = 1.4) {
   if (!audio) return;
   const w = audio.currentTime + delay;
   tone(freq, w, dur, vol); tone(freq * 2, w, dur * 0.5, vol * 0.35); tone(freq * 3.01, w, dur * 0.25, vol * 0.15);
-}
-function boom() {
-  if (!audio) return;
-  const n = audio.sampleRate * 0.6 | 0;
-  const buf = audio.createBuffer(1, n, audio.sampleRate), d = buf.getChannelData(0);
-  for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 3);
-  const src = audio.createBufferSource(), f = audio.createBiquadFilter(), g = audio.createGain();
-  src.buffer = buf; f.type = 'lowpass'; f.frequency.value = 900; g.gain.value = 0.18;
-  src.connect(f); f.connect(g); g.connect(master); src.start();
 }
 function startAudio() {
   const AC = window.AudioContext || window.webkitAudioContext;
@@ -432,17 +480,34 @@ let stage = 'intro', startedAt = 0, now = 0, found = 0, treeFade = 1;
 let timers = [];
 const later = (sec, fn) => timers.push({ at: now + sec, fn });
 
+let sayTimer;
+// буквы загораются по одной
+function letterize(html) {
+  let i = 0;
+  return '<div>' + html.split('<br>').map(line => line.split(' ').map(word =>
+    '<span class="w">' + (word.match(/.\uFE0F?/gu) || []).map(ch =>
+      `<span class="ch" style="animation-delay:${(i++ * 0.035).toFixed(2)}s">${ch}</span>`).join('') + '</span>'
+  ).join(' ')).join('<br>') + '</div>';
+}
 function say(html) {
   const el = $('wish');
-  el.style.opacity = 0;
-  setTimeout(() => { el.innerHTML = html; el.style.opacity = 1; }, 350);
+  clearTimeout(sayTimer);           // быстрые тапы не накладываются друг на друга
+  el.classList.add('out');          // старое уходит вверх
+  sayTimer = setTimeout(() => {
+    el.innerHTML = letterize(html);
+    el.classList.add('in');         // новое ставим чуть ниже
+    el.classList.remove('out');
+    void el.offsetWidth;
+    el.classList.remove('in');      // и плавно поднимаем
+  }, 400);
 }
 const dots = () => $('dots').textContent = orbs.map((_, i) => i < found ? '★' : '☆').join('');
 
 function begin() {
   stage = 'tree'; startedAt = now;
   startAudio(); haptic('heavy');
-  burst(W / 2, H * 0.45, '#ffd166', 130, 340);
+
+  spin = 12; 
   [523, 659, 784, 1046].forEach((f, i) => bell(f, 0.1, i * 0.12));
   $('intro').classList.add('hidden');
   later(2.6, () => { $('title').classList.remove('hidden'); $('bottom').classList.remove('hidden'); dots(); });
@@ -451,28 +516,29 @@ function begin() {
 
 function openOrb(o) {
   o.found = true;
-  burst(o.x, o.y, '#ffd166', 45, 150);
-  burst(o.x, o.y, '#ff7eb3', 25, 90);
+
+
+  spin = 9; 
   [784, 988, 1175].forEach((f, i) => bell(f, 0.1, i * 0.09));
   haptic('medium');
   say(WISHES[found] || '');
+  release(o);
   found++; dots();
   if (found === orbs.length) { stage = 'waiting'; later(4.5, finale); }
 }
 
 function finale() {
   if (stage === 'finale') return;
-  stage = 'finale';
+  stage = 'finale'; finaleAt = now;
   $('title').classList.add('hidden'); $('bottom').classList.add('hidden');
-  for (let i = 0; i < 6; i++) later(i * 0.28, () => rocket(rnd(0.15, 0.85) * W, rnd(0.15, 0.45) * H));
-  later(2.2, () => writeWords(SALUTE));
-  later(9, () => {
-    burst(W / 2, H * 0.46, '#ffd166', 160, 320); boom();
+  later(0.6, () => writeWords(SALUTE));
+  later(7, () => {
+
     letters = []; stage = 'end';
     $('title').classList.remove('hidden'); $('bottom').classList.remove('hidden');
     $('dots').textContent = '';
     say(FINAL);
-    for (let i = 0; i < 5; i++) later(1 + i * 0.6, () => rocket(rnd(0.1, 0.9) * W, rnd(0.12, 0.4) * H));
+
   });
 }
 
@@ -518,6 +584,9 @@ canvas.addEventListener('pointermove', e => {
   if (Math.hypot(e.clientX - down.x, e.clientY - down.y) > 12) down.moved = true;
   if (down.moved) { const dx = e.clientX - down.lastX; rot -= dx * 0.01; spin = -dx * 0.25; }
   down.lastX = e.clientX;
+  // за пальцем тянется шлейф искр
+  for (let i = 0; i < 2; i++)
+    sparks.push({ x: e.clientX, y: e.clientY, vx: rnd(-50, 50), vy: rnd(-50, 50), life: rnd(0.4, 0.9), age: 0, color: i ? '#ff3b4e' : '#ffd166' });
 });
 window.addEventListener('pointercancel', () => down = null);
 canvas.addEventListener('pointerup', e => {
@@ -535,7 +604,9 @@ canvas.addEventListener('pointerup', e => {
     }
     if (best) return openOrb(best);
   }
-  burst(x, y, null, 40, 160);
+
+
+
   bell([1046, 1175, 1318, 1568][Math.random() * 4 | 0], 0.06);
   haptic();
 });
@@ -554,6 +625,7 @@ function frame(ms) {
   treeFade += ((stage === 'finale' ? 0 : 1) - treeFade) * Math.min(1, dt * 3);
 
   drawSky(now, dt);
+  drawCity(now);
   if (stage === 'intro') {
     drawStar(now, W / 2, H * 0.45, 20, 1);
   } else {
@@ -562,8 +634,10 @@ function frame(ms) {
     const k = ease(clamp(age / 2.2));
     drawStar(now, treeX, H * 0.45 + (treeTop - 8 - H * 0.45) * k, 20 - 7 * k, treeFade);
   }
+  drawLanterns(now, dt);
   drawFire(now, dt);
   drawSnow(now, dt);
+  drawWild(now, dt);
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
